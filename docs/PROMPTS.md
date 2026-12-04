@@ -111,3 +111,27 @@ A record of the prompts used to build FinAlly with coding agents, in order.
 25. > create a pr for this
 
     (dgkwon/finally#2 had already merged without the hook, so the hook goes in its own PR.)
+
+## Build: market data backend (2026-12-03)
+
+26. > Read all the documents in the planning directory, then build the complete Market Data backend in the backend directory.
+    > This should include:
+    >
+    > 1. The Massive API interface
+    > 2. The unified market data interface
+    > 3. The market data simulator
+    >    Include full unit tests
+
+    (Built the `backend/` uv project from planning/MARKET_DATA_DESIGN.md: `app/market/` with the unified interface and price cache, the GBM simulator, the Massive client (snapshot and end-of-day modes) and the SSE stream, plus a minimal `app/main.py`. 83 unit tests pass; a live run streamed all 10 default tickers.)
+
+## Review: market data backend (2026-12-04)
+
+27. > Please read all the documentation in the planning folder.
+    > The Market Data backend has been implemented with tests.
+    > Please carry out a complehensive code reivew, run all tests, and write your conclusiond to a file MARKET_DATA_REVIEW.md in the planning folder.
+
+    (Reviewed `backend/` against PLAN.md and the market data design docs; all 83 tests pass, with no flakes over 9 runs, and a live run streamed 10 tickers. Wrote planning/MARKET_DATA_REVIEW.md: approve, with 2 medium findings in the Massive client, 9 low and 4 docs.)
+
+28. > create a pr and merge the changes
+
+    (Committed `backend/`, planning/MARKET_DATA_REVIEW.md and this log on a branch, opened a PR and merged it.)

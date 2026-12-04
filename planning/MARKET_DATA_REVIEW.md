@@ -4,12 +4,12 @@ Reviewed 2026-12-04. Scope: everything in `backend/` (the `app/market/` package,
 
 ## 1. Verdict
 
-**Approve, with two medium fixes before the Massive client is relied on.** The simulator path, the cache, the SSE stream and the interface are correct, match the contract, and are well tested. Simulator mode, which is the default and what the demo and E2E tests use, has no outstanding defects. Every finding below that matters is in `MassiveSource`, the stretch goal, and none of them affects the default configuration.
+**Approve.** *Update 2026-12-04: both medium findings (M1, M2) are fixed; the suite is now 95 tests, all passing.* The simulator path, the cache, the SSE stream and the interface are correct, match the contract, and are well tested. Simulator mode, which is the default and what the demo and E2E tests use, has no outstanding defects. Every finding below that matters is in `MassiveSource`, the stretch goal, and none of them affects the default configuration.
 
 | Severity | Count | Where |
 | -------- | ----- | ----- |
 | High     | 0     |       |
-| Medium   | 2     | `massive.py` (EOD startup retry; parse errors reach the route as a 500) |
+| Medium   | 2     | `massive.py` (EOD startup retry; parse errors reach the route as a 500). **Both fixed** |
 | Low      | 9     | lifecycle guards, config validation, logging, docstrings |
 | Docs     | 4     | missing summary file, stale cross-references |
 
@@ -40,13 +40,13 @@ Reviewed 2026-12-04. Scope: everything in `backend/` (the `app/market/` package,
 | SSE: one unnamed batched `data:` event every ~500 ms, all priced tickers, §8 fields, unrounded numbers | ✅ | Verified live |
 | Massive: Bearer header, async `httpx`, snapshot/EOD modes, price chain, 429 back-off to 5 min, failed poll leaves the cache unchanged | ✅ | EOD-mode 429 waits a fixed 60 s, a documented deviation (DESIGN §1.2 #5) |
 | Startup order: seed before serving | ✅ (partial) | `main.py` seeds before `yield`; DB init and the snapshot task don't exist yet, so `DEFAULT_WATCHLIST` stands in for `load_priced_tickers()` (marked in a comment) |
-| Errors map only to 400/404/422 | ⚠️ | See M2: one path can raise a bare `AttributeError` |
+| Errors map only to 400/404/422 | ✅ | Was ⚠️ before M2 was fixed |
 
 ## 4. Findings
 
 ### Medium
 
-**M1. EOD mode: a failure while loading the end-of-day data at startup leaves every ticker unpriced for a full hour.** `massive.py:126-130`, `:132`
+**M1. ✅ FIXED. EOD mode: a failure while loading the end-of-day data at startup leaves every ticker unpriced for a full hour.** `massive.py:126-130`, `:132`
 
 On a free key, `start()` gets a 403 from the snapshot endpoint, switches to `eod`, and then loads D1/D0 from the grouped-daily endpoint. If that load fails (a 429, a network blip, a 5xx), `start()` logs the failure and returns with `_eod = None`. `_run()` then begins with `delay = self._interval()`, which is `EOD_REFRESH_SECONDS` (3600) whenever `mode == "eod"`. The 60 s rate-limit retry applies only to failures that happen *inside* `_run`. Confirmed by probe: `mode=eod eod_loaded=False priced=[] first_retry_delay=3600.0s`.
 
@@ -63,7 +63,7 @@ def _interval(self) -> float:
 
 Also add a test: EOD + grouped 429 at `start()` → first `_run` delay ≤ 60 s.
 
-**M2. Malformed-but-valid JSON from Massive makes `add_ticker` raise `AttributeError`, which the watchlist route would turn into a 500.** `massive_api.py:34`, `:72`; `massive.py:111`
+**M2. ✅ FIXED. Malformed-but-valid JSON from Massive makes `add_ticker` raise `AttributeError`, which the watchlist route would turn into a 500.** `massive_api.py:34`, `:72`; `massive.py:111`
 
 `add_ticker` converts `httpx.HTTPError`, `LookupError` and `ValueError` into `MarketDataUnavailableError`. A 200 response whose body is valid JSON of the wrong shape, such as a list, `null`, or a `tickers` element that isn't a dict, fails in `.get(...)` or `in` with `AttributeError`/`TypeError` instead. Confirmed by probe: `add_ticker raised AttributeError: 'list' object has no attribute 'get'`. This breaks invariant 4 (callers catch only `app.market` exceptions) and PLAN.md §8 (no 500s). The background poll is safe because `_run` catches `Exception`.
 
@@ -101,6 +101,12 @@ These come from MASSIVE_API.md items marked **(verify)**. The code relies on the
 
 Run the manual smoke test in DESIGN §6.5 with a real key, on one paid and one free plan if possible, before calling the Massive client done.
 
+### Resolution of M1 and M2 (2026-12-04)
+
+- **M1:** `MassiveSource._interval()` returns `RATE_LIMIT_RETRY_SECONDS` (60 s) in EOD mode until the end-of-day days are loaded, and the hourly `EOD_REFRESH_SECONDS` only after that. Tests: `test_eod_startup_failure_retries_in_60s_not_an_hour` (retry delays `[60, 60, 3600]`, priced after recovery) and `test_eod_interval_is_hourly_once_loaded`. `test_eod_rate_limit_retries_after_60s` previously expected a first delay of 3600, which was the bug itself; it now expects `[60, 60, 60]`.
+- **M2:** `massive_api._items()` raises `ValueError` when the reply isn't a JSON object, or when its `tickers`/`results` field isn't a list. It skips items that aren't dicts or have a non-string symbol. `current_price`, `previous_close` and `EodDays.price` read nested fields defensively, through `_field()` and `positive()`, so junk values fall through the price chain instead of raising. `add_ticker` already maps `ValueError` to `MarketDataUnavailableError` (400 "No price available"). Tests: wrong-shape replies (a list, `null`, an object where a list belongs, a scalar) for both fetchers and for `add_ticker`, plus junk items and junk bar values.
+- All 12 new or changed tests fail on the code before the fix and pass after it. The edge-case probe now reports a first retry after 60 s and `MarketDataUnavailableError`.
+
 ## 5. Code quality: what is good
 
 - **Clean separation.** `GBMEngine` is pure (no clock, no asyncio, injectable RNG), so the maths is tested deterministically. `massive_api.py` is stateless HTTP and parsing, and `massive.py` holds the state. The cache has an injectable clock. Every seam the tests need exists, and none was added only for tests.
@@ -116,7 +122,7 @@ Run the manual smoke test in DESIGN §6.5 with a real key, on one paid and one f
 
 Gaps worth filling:
 
-1. **EOD startup-failure recovery timing** (M1) and a **wrong-shape JSON** case (M2).
+1. ~~**EOD startup-failure recovery timing** (M1) and a **wrong-shape JSON** case (M2).~~ Added with the fixes.
 2. **App wiring**: a `TestClient(app)` smoke test that runs the lifespan, checks that `/api/health` returns 200, and checks that `app.state.cache` holds 10 tickers. `main.py` currently has no test.
 3. **The concurrency claims in DESIGN §6.4** (two concurrent `add_ticker` calls for one ticker; a poll seeding while an add is in flight) are argued in the docs but not tested.
 4. `test_401_logged_once` calls `_log_failure` by hand instead of going through `_run`, so it tests the logger rather than the loop's use of it.

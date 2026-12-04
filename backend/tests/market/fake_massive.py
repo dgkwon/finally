@@ -1,4 +1,6 @@
 """A fake Massive API on httpx.MockTransport (never call the real API from tests)."""
+import json
+
 import httpx
 
 SNAPS = {
@@ -14,9 +16,10 @@ GROUPED = {
 
 
 class FakeMassive:
-    def __init__(self, *, snapshot_status=200, fail_with=None):
+    def __init__(self, *, snapshot_status=200, grouped_status=200, fail_with=None):
         self.snapshot_status = snapshot_status
-        self.fail_with = fail_with           # None | int status | "network" | "badjson"
+        self.grouped_status = grouped_status
+        self.fail_with = fail_with           # None | int status | "network" | "badjson" | ("json", body)
         self.calls: list[str] = []
         self.requests: list[httpx.Request] = []
         self.snaps = {k: dict(v) for k, v in SNAPS.items()}
@@ -31,6 +34,9 @@ class FakeMassive:
             raise httpx.ConnectError("boom", request=request)
         if self.fail_with == "badjson":
             return httpx.Response(200, content=b"not json")
+        if isinstance(self.fail_with, tuple):            # valid JSON, wrong shape
+            return httpx.Response(200, content=json.dumps(self.fail_with[1]).encode(),
+                                  headers={"content-type": "application/json"})
         if isinstance(self.fail_with, int):
             return httpx.Response(self.fail_with, json={"status": "ERROR", "error": "x"})
         path = request.url.path
@@ -41,6 +47,8 @@ class FakeMassive:
             assert wanted and all(wanted)
             return httpx.Response(200, json={"status": "OK", "tickers": [self.snaps[t] for t in wanted if t in self.snaps]})
         if path.startswith("/v2/aggs/grouped/"):
+            if self.grouped_status != 200:
+                return httpx.Response(self.grouped_status, json={"status": "ERROR", "error": "x"})
             day = path.rsplit("/", 1)[1]
             return httpx.Response(200, json={"status": "OK", "results": self.grouped.get(day, [])})
         return httpx.Response(404, json={"status": "NOT_FOUND"})

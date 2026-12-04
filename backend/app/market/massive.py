@@ -20,7 +20,7 @@ from .base import MarketDataSource, MarketDataUnavailableError, UnknownTickerErr
 from .cache import PriceCache
 from .massive_api import (
     current_price, fetch_grouped_daily, fetch_snapshots, latest_session,
-    make_client, market_today, previous_close, previous_weekday,
+    make_client, market_today, positive, previous_close, previous_weekday,
 )
 
 log = logging.getLogger(__name__)
@@ -30,7 +30,7 @@ CHUNK = 100                    # tickers per snapshot call; FinAlly normally nee
 PROBE_TICKER = "AAPL"          # used only to detect the plan when nothing is priced yet
 EOD_REFRESH_SECONDS = 3600.0
 MAX_BACKOFF_SECONDS = 300.0
-RATE_LIMIT_RETRY_SECONDS = 60  # eod mode: the free tier's limit is per minute
+RATE_LIMIT_RETRY_SECONDS = 60.0  # eod mode: the free tier's limit is per minute
 
 
 @dataclass
@@ -43,11 +43,11 @@ class EodDays:
     def price(self, sym: str) -> tuple[float | None, float | None]:
         """(price, session_open) for sym: latest close, and the close the session before
         (falling back to the latest session's open if sym didn't trade on d0)."""
-        bar = self.bars1.get(sym)
-        if not bar or not bar.get("c"):
+        bar = self.bars1.get(sym) or {}
+        if (price := positive(bar.get("c"))) is None:
             return None, None
-        prev = (self.bars0.get(sym) or {}).get("c") or bar.get("o")
-        return float(bar["c"]), float(prev) if prev else None
+        prev = positive((self.bars0.get(sym) or {}).get("c")) or positive(bar.get("o"))
+        return price, prev
 
 
 class MassiveSource(MarketDataSource):
@@ -124,7 +124,11 @@ class MassiveSource(MarketDataSource):
     # ---------------- polling ----------------
 
     def _interval(self) -> float:
-        return EOD_REFRESH_SECONDS if self._mode == "eod" else self._poll
+        if self._mode != "eod":
+            return self._poll
+        # Until the end-of-day data has loaded nothing is priced, so retry soon rather than
+        # in an hour (e.g. a 429 during the startup walk-back on the 5-calls/min free tier).
+        return EOD_REFRESH_SECONDS if self._eod is not None else RATE_LIMIT_RETRY_SECONDS
 
     async def _run(self) -> None:
         delay = self._interval()

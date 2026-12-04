@@ -135,3 +135,11 @@ A record of the prompts used to build FinAlly with coding agents, in order.
 28. > create a pr and merge the changes
 
     (Committed `backend/`, planning/MARKET_DATA_REVIEW.md and this log on a branch, opened a PR and merged it.)
+
+29. > fix the two medium issues from the review
+
+    (M1: in EOD mode the poll loop retries after 60 s, not 1 h, until the end-of-day data has loaded. M2: `massive_api.py` raises `ValueError` for a wrong-shaped JSON reply, so `add_ticker` turns it into `MarketDataUnavailableError` (400) instead of a 500. Added tests for both.)
+
+30. > create a pr in github
+
+    (Committed the M1/M2 fixes on a branch and opened a PR; not merged.)

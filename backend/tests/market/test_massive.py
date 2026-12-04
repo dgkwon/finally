@@ -341,8 +341,88 @@ async def test_eod_rate_limit_retries_after_60s(monkeypatch):
     fake.fail_with = 429
     with pytest.raises(asyncio.CancelledError):
         await src._run()
-    assert delays == [3600.0, 60, 60]
+    assert delays == [60, 60, 60]                      # days not loaded: never wait an hour
     await src.stop()
+
+
+async def test_eod_startup_failure_retries_in_60s_not_an_hour(monkeypatch):
+    # Free key: snapshot 403 -> eod, then the grouped-daily walk-back is rate-limited.
+    fake = FakeMassive(snapshot_status=403, grouped_status=429)
+    cache, src = make(fake, poll=10)
+    await src.start(["AAPL"])                          # must not raise
+    assert src.mode == "eod" and src._eod is None and cache.get("AAPL") is None
+    src._task.cancel()
+    delays = []
+
+    def next_poll():
+        if len(delays) == 2:
+            fake.grouped_status = 200                  # rate limit lifted before the 2nd retry
+        return len(delays) <= 2
+    scripted_sleep(monkeypatch, delays, next_poll)
+    with pytest.raises(asyncio.CancelledError):
+        await src._run()
+    # first retry soon; once the days load, back to the hourly refresh
+    assert delays == [60, 60, 3600.0]
+    assert cache.get_price("AAPL") == 190.0
+    await src.stop()
+
+
+async def test_eod_interval_is_hourly_once_loaded():
+    fake = FakeMassive(snapshot_status=403)
+    cache, src = make(fake)
+    await src.start(["AAPL"])
+    assert src._eod is not None and src._interval() == 3600.0
+    await src.stop()
+
+
+# ---------------- wrong-shaped replies ----------------
+
+BAD_SHAPES = [
+    ["unexpected"],                                    # top level is a list
+    None,                                              # JSON null
+    {"tickers": {"AAPL": {}}, "results": {"x": 1}},    # list field is an object
+    {"tickers": 5, "results": "x"},                    # list field is a scalar
+]
+
+
+@pytest.mark.parametrize("body", BAD_SHAPES)
+async def test_fetchers_raise_value_error_on_wrong_shape(body):
+    fake = FakeMassive(fail_with=("json", body))
+    async with fake.client() as c:
+        with pytest.raises(ValueError):
+            await fetch_snapshots(c, ["AAPL"])
+        with pytest.raises(ValueError):
+            await fetch_grouped_daily(c, date(2026, 11, 27))
+
+
+@pytest.mark.parametrize("body", BAD_SHAPES)
+async def test_add_ticker_wrong_shape_is_unavailable_not_a_crash(body):
+    fake = FakeMassive()
+    cache, src = make(fake)
+    await src.start(["AAPL"])
+    fake.fail_with = ("json", body)
+    with pytest.raises(MarketDataUnavailableError):
+        await src.add_ticker("MSFT")
+    assert cache.get("MSFT") is None and "MSFT" not in src.tickers()
+    await src.stop()
+
+
+async def test_junk_items_are_skipped():
+    fake = FakeMassive(fail_with=("json", {"tickers": [
+        "AAPL", 7, None, {"ticker": 5}, {"no_ticker": 1},
+        {"ticker": "MSFT", "lastTrade": [1], "min": "x", "day": {"c": "bad"}, "prevDay": {"c": 418.0}},
+    ]}))
+    async with fake.client() as c:
+        snaps = await fetch_snapshots(c, ["AAPL", "MSFT"])
+    assert set(snaps) == {"MSFT"}
+    assert current_price(snaps["MSFT"]) == 418.0       # junk nested fields fall through the chain
+
+
+def test_eod_days_price_ignores_junk():
+    days = EodDays(date(2026, 11, 27), {"A": {"o": "x", "c": "10"}, "B": {"c": [1]}},
+                   date(2026, 11, 25), {"A": {"c": None}})
+    assert days.price("A") == (10.0, None)
+    assert days.price("B") == (None, None)
 
 
 async def test_eod_add_when_days_missing_refreshes():

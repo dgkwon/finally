@@ -22,6 +22,19 @@ def make_client(api_key: str, *, transport: httpx.AsyncBaseTransport | None = No
     )
 
 
+def _items(resp: httpx.Response, key: str) -> list[dict]:
+    """The list under `key` in a JSON object reply, keeping only dict items.
+    Raises ValueError for a reply of the wrong shape (bad JSON is already a ValueError),
+    so callers can treat every malformed answer the same way."""
+    body = resp.json()
+    if not isinstance(body, dict):
+        raise ValueError(f"unexpected Massive reply: {type(body).__name__}, not an object")
+    items = body.get(key) or []
+    if not isinstance(items, list):
+        raise ValueError(f"unexpected Massive reply: {key!r} is {type(items).__name__}, not a list")
+    return [item for item in items if isinstance(item, dict)]
+
+
 # ---------- snapshot mode (Starter plan and above) ----------
 
 async def fetch_snapshots(client: httpx.AsyncClient, tickers: list[str]) -> dict[str, dict]:
@@ -31,10 +44,11 @@ async def fetch_snapshots(client: httpx.AsyncClient, tickers: list[str]) -> dict
         raise ValueError("fetch_snapshots needs at least one ticker")
     resp = await client.get(SNAPSHOT_PATH, params={"tickers": ",".join(tickers)})
     resp.raise_for_status()
-    return {t["ticker"]: t for t in resp.json().get("tickers") or [] if "ticker" in t}
+    return {t["ticker"]: t for t in _items(resp, "tickers") if isinstance(t.get("ticker"), str)}
 
 
-def _positive(value) -> float | None:
+def positive(value) -> float | None:
+    """value as a float if it is a number > 0, else None (missing, zero, or junk)."""
     try:
         v = float(value)
     except (TypeError, ValueError):
@@ -42,22 +56,23 @@ def _positive(value) -> float | None:
     return v if v > 0 else None
 
 
+def _field(snap: dict, obj: str, key: str):
+    """snap[obj][key], or None when either level is missing or not an object."""
+    inner = snap.get(obj)
+    return inner.get(key) if isinstance(inner, dict) else None
+
+
 def current_price(snap: dict) -> float | None:
     """lastTrade -> minute bar -> day bar -> previous close; first value present and > 0.
     Zeros appear right after the overnight reset, so 0 counts as missing."""
-    for value in (
-        (snap.get("lastTrade") or {}).get("p"),
-        (snap.get("min") or {}).get("c"),
-        (snap.get("day") or {}).get("c"),
-        (snap.get("prevDay") or {}).get("c"),
-    ):
-        if (v := _positive(value)) is not None:
+    for obj, key in (("lastTrade", "p"), ("min", "c"), ("day", "c"), ("prevDay", "c")):
+        if (v := positive(_field(snap, obj, key))) is not None:
             return v
     return None
 
 
 def previous_close(snap: dict) -> float | None:
-    return _positive((snap.get("prevDay") or {}).get("c"))
+    return positive(_field(snap, "prevDay", "c"))
 
 
 # ---------- end-of-day mode (free Basic plan) ----------
@@ -69,7 +84,7 @@ async def fetch_grouped_daily(client: httpx.AsyncClient, day: date) -> dict[str,
     if resp.status_code == 403:
         return {}
     resp.raise_for_status()
-    return {bar["T"]: bar for bar in resp.json().get("results") or [] if "T" in bar}
+    return {bar["T"]: bar for bar in _items(resp, "results") if isinstance(bar.get("T"), str)}
 
 
 def market_today() -> date:

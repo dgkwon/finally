@@ -143,3 +143,39 @@ A record of the prompts used to build FinAlly with coding agents, in order.
 30. > create a pr in github
 
     (Committed the M1/M2 fixes on a branch and opened a PR; not merged.)
+
+31. > please switch to main branch and pull
+
+    (Switched to `main` and pulled.)
+
+## Demo: market simulator terminal demo (2026-12-04)
+
+32. > Please create a text based demo program that could be run in terminal under backend directory.
+    > So it could prove that the market data simulator is working and able to generate market data.
+
+    (Added `backend/market_demo.py`: runs the real `SimulatorSource` and `PriceCache`, draws a live price board with flashes and sparklines, then prints a summary and checks: every ticker priced and moving, about a third of tickers changing per tick, and same-sector returns correlating more than cross-sector ones. Options: `-s` seconds, `-t` tickers, `--seed`, `--plain`.)
+
+33. > so how to run the demo program? show me the example command
+
+    (Explained how to run `backend/market_demo.py`, with example commands.)
+
+34. > Please document the demo program
+
+    (Added a "Market simulator demo" section to `backend/README.md`: how to run it, the options, the board columns, the summary checks and what each one proves, and notes on short runs. Also made an invalid `-t` ticker a one-line error instead of a traceback, and dropped duplicate tickers.)
+
+35. > it looks like that uv is not installed in my pc. how to install it?
+
+    (Explained how to install `uv` on Windows.)
+
+## Setup: VS Code Python extension terminal activation (2026-12-05)
+
+36. > after installing python extension from micorsoft I got this when I open new terminal. what is this?
+    >
+    > PS C:\Courses\AI Coder Vibe Coder to Agentic Engineer\projects\finally> (Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned) ; (& "c:\Courses\AI Coder Vibe Coder to Agentic Engineer\projects\finally\backend\.venv\Scripts\Activate.ps1")
+    > (finally-backend) PS C:\Courses\AI Coder Vibe Coder to Agentic Engineer\projects\finally>
+
+    (Explained that the Python extension auto-activates the `backend/.venv` virtual environment in new terminals, and how to turn it off.)
+
+37. > commit all chnages and open a pr and merge
+
+    (Committed the market demo, its README section and the prompt log on a new branch, opened a pull request and merged it.)

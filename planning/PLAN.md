@@ -94,9 +94,13 @@ finally/
 │   └── db/                   # Schema SQL + seed logic (source code, NOT the database file)
 ├── planning/                 # Project-wide documentation for agents
 │   ├── PLAN.md               # This document
-│   ├── MASSIVE_API.md        # Massive REST API reference (endpoints, plans, code examples)
-│   ├── MARKET_INTERFACE.md   # Market data interface, price cache, SSE, Massive source design
-│   ├── MARKET_SIMULATOR.md   # Simulator model, parameters and code structure
+│   ├── MARKET_DATA_SUMMARY.md # Summary of the completed market data layer (backend/app/market)
+│   ├── archive/              # Detailed market data design docs, kept for reference
+│   │   ├── MARKET_DATA_DESIGN.md # Market data design
+│   │   ├── MARKET_DATA_REVIEW.md # Review of the market data implementation
+│   │   ├── MARKET_INTERFACE.md   # Market data interface, price cache, SSE, Massive source design
+│   │   ├── MARKET_SIMULATOR.md   # Simulator model, parameters and code structure
+│   │   └── MASSIVE_API.md        # Massive REST API reference (endpoints, plans, code examples)
 │   └── ...                   # Additional agent reference docs
 ├── scripts/
 │   ├── start_mac.sh          # Launch Docker container (macOS/Linux)
@@ -165,9 +169,9 @@ DB_PATH=
 
 Both the simulator and the Massive client implement the same abstract interface. The backend selects which to use based on the environment variable. All downstream code (SSE streaming, price cache, frontend) is agnostic to the source.
 
-The detailed design is in three companion docs: `MARKET_INTERFACE.md` (interface, price cache, SSE, wiring), `MARKET_SIMULATOR.md` (simulator) and `MASSIVE_API.md` (Massive endpoints). This section stays the requirement; where a companion doc disagrees, this section wins.
+**Status: complete.** The market data layer (simulator and Massive client) is built in `backend/app/market/` and summarised in `planning/MARKET_DATA_SUMMARY.md`: architecture, modules, design decisions, tests, demo, and how downstream code uses it. Start there. The detailed design docs are in `planning/archive/`: `MARKET_INTERFACE.md` (interface, price cache, SSE, wiring), `MARKET_SIMULATOR.md` (simulator) and `MASSIVE_API.md` (Massive endpoints). Consult them only when changing this layer. This section stays the requirement; where a companion doc disagrees, this section wins.
 
-**Build the simulator first.** The Massive client is a stretch goal, built after the core app works end-to-end, behind the same interface.
+**Build the simulator first.** The Massive client was planned as a stretch goal behind the same interface; both are now built (see `MARKET_DATA_SUMMARY.md`).
 
 ### Priced Tickers
 
@@ -673,13 +677,13 @@ The container is designed to deploy to AWS App Runner, Render, or any container 
 Section 8 is the contract, so frontend and backend work can run in parallel once it is agreed.
 
 1. **Backend foundation** — uv project, FastAPI app, `DB_PATH` + lazy DB init and seed, `/api/health`
-2. **Market data** — abstract interface, simulator, price cache, `/api/stream/prices`
+2. **Market data** — abstract interface, simulator, price cache, `/api/stream/prices` — **done** (see `planning/MARKET_DATA_SUMMARY.md`)
 3. **Portfolio & watchlist APIs** — Trade Rules (Section 7), snapshot background task, all portfolio and watchlist endpoints
 4. **Frontend** — built against the Section 8 contract; can start in parallel with steps 1–3 using mocked responses
 5. **LLM chat** — mock mode first, then the real LiteLLM/OpenRouter call; `/api/chat` and `/api/chat/history`
 6. **Docker & scripts** — Dockerfile, start/stop scripts, `.env.example`
 7. **E2E tests** — `test/docker-compose.test.yml` and the Playwright scenarios
-8. **Stretch** — Massive API client; cloud deployment
+8. **Stretch** — Massive API client (**done**, with the market data layer); cloud deployment
 
 ### Definition of Done
 

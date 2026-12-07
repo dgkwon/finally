@@ -197,3 +197,7 @@ A record of the prompts used to build FinAlly with coding agents, in order.
 40. > commit the changes and open a pr and merge it
 
     (Committed the archived market data docs, the new summary and the prompt log on a new branch, opened a pull request and merged it.)
+
+41. > Please update the PLAN.md to reflect the changes and commit it, open a pr and merge it.
+
+    (Updated `planning/PLAN.md`: the directory tree shows `MARKET_DATA_SUMMARY.md` and the `archive/` folder, Section 6 points to the summary and the archived docs, and the build order marks market data and the Massive client as done. Committed it on a new branch, opened a pull request and merged it.)

@@ -185,3 +185,15 @@ A record of the prompts used to build FinAlly with coding agents, in order.
 38. > please commit the changes and open a pr and merge
 
     (Committed the `.claude/settings.json` change that clears the project's enabled plugins, and the prompt log, on a new branch, opened a pull request and merged it.)
+
+## Docs: market data summary (2026-12-07)
+
+39. > I moved market data related documents in planning directory to archive.
+    > Please review the programs in backend/app/market and summarise it to MARKET_DATA_SUMMARY.md in planning directory.
+    > This summary should include architecture, description of modules, key design decisions, test suite, demo app and Usage for Downstream Code.
+
+    (Reviewed `backend/app/market`, its tests and the demo, ran the suite (95 passed), and wrote `planning/MARKET_DATA_SUMMARY.md`.)
+
+40. > commit the changes and open a pr and merge it
+
+    (Committed the archived market data docs, the new summary and the prompt log on a new branch, opened a pull request and merged it.)

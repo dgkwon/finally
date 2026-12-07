@@ -179,3 +179,9 @@ A record of the prompts used to build FinAlly with coding agents, in order.
 37. > commit all chnages and open a pr and merge
 
     (Committed the market demo, its README section and the prompt log on a new branch, opened a pull request and merged it.)
+
+## Setup: project plugin settings (2026-12-07)
+
+38. > please commit the changes and open a pr and merge
+
+    (Committed the `.claude/settings.json` change that clears the project's enabled plugins, and the prompt log, on a new branch, opened a pull request and merged it.)

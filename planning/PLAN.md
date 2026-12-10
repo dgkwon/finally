@@ -91,9 +91,10 @@ The user runs a single Docker command (or a provided start script). A browser op
 finally/
 ├── frontend/                 # Next.js TypeScript project (static export)
 ├── backend/                  # FastAPI uv project (Python)
-│   └── db/                   # Schema SQL + seed logic (source code, NOT the database file)
+│   └── app/db/               # Schema SQL + seed logic (source code, NOT the database file)
 ├── planning/                 # Project-wide documentation for agents
 │   ├── PLAN.md               # This document
+│   ├── TEAM.md               # Agent team ownership, internal interfaces, data-testid contract
 │   ├── MARKET_DATA_SUMMARY.md # Summary of the completed market data layer (backend/app/market)
 │   ├── archive/              # Detailed market data design docs, kept for reference
 │   │   ├── MARKET_DATA_DESIGN.md # Market data design
@@ -120,7 +121,7 @@ finally/
 
 - **`frontend/`** is a self-contained Next.js project. It knows nothing about Python. It talks to the backend via `/api/*` endpoints and `/api/stream/*` SSE endpoints, using only the contract in Section 8. Internal structure is up to the Frontend Engineer agent.
 - **`backend/`** is a self-contained uv project with its own `pyproject.toml`. It owns all server logic including database initialization, schema, seed data, API routes, SSE streaming, market data, and LLM integration. Internal structure is up to the Backend/Market Data agents.
-- **`backend/db/`** contains schema SQL definitions and seed logic (code only). The backend lazily initializes the database on startup — creating tables and seeding default data if the SQLite file doesn't exist or is empty.
+- **`backend/app/db/`** (package `app.db`; not a top-level `backend/db/`, which the `/app/db` volume would hide in Docker) contains schema SQL definitions and seed logic (code only). The backend lazily initializes the database on startup — creating tables and seeding default data if the SQLite file doesn't exist or is empty.
 - **`db/`** at the top level holds the SQLite file **in local development only**. It is created at `DB_PATH`, which defaults to `db/finally.db` relative to the project root. In Docker the database lives in the named volume `finally-data`, mounted at `/app/db` with `DB_PATH=/app/db/finally.db`. The project `db/` folder is not used by Docker.
 - **`planning/`** contains project-wide documentation, including this plan. All agents reference files here as the shared contract.
 - **`test/`** contains Playwright E2E tests and supporting infrastructure (e.g., `docker-compose.test.yml`). Unit tests live within `frontend/` and `backend/` respectively, following each framework's conventions.

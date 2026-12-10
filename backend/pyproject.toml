@@ -9,6 +9,8 @@ dependencies = [
     "httpx>=0.27",          # Massive client (async)
     "tzdata>=2024.1",       # zoneinfo data for America/New_York on slim images
     "python-dotenv>=1.0",
+    "litellm>=1.113.0",
+    "pydantic>=2.14.4",
 ]
 
 [dependency-groups]

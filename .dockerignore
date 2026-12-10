@@ -1,0 +1,35 @@
+# Keep the build context small and free of secrets and host artifacts.
+.git
+.github
+.claude
+.claude-plugin
+.vscode
+.env
+.env.*
+!.env.example
+*.log
+
+# Runtime data
+db/
+
+# Python
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.ruff_cache
+backend/.venv
+backend/static
+backend/tests
+
+# Node / Next.js
+**/node_modules
+frontend/.next
+frontend/out
+frontend/tsconfig.tsbuildinfo
+
+# Not needed in the image
+test/
+docs/
+planning/
+independent-reviewer/
+scripts/

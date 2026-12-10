@@ -201,3 +201,44 @@ A record of the prompts used to build FinAlly with coding agents, in order.
 41. > Please update the PLAN.md to reflect the changes and commit it, open a pr and merge it.
 
     (Updated `planning/PLAN.md`: the directory tree shows `MARKET_DATA_SUMMARY.md` and the `archive/` folder, Section 6 points to the summary and the archived docs, and the build order marks market data and the Massive client as done. Committed it on a new branch, opened a pull request and merged it.)
+
+## Build: agent team for the rest of the platform (2026-12-09)
+
+42. > Create an Agent team to complete the project as defined.
+    > Team-members: a Frontend-engineer to work on frontend, a Backend API Engineer on the backend, a Database engineer to work on all DB related code, an LLM engineer on the LLM calls.
+    > While all team-members should work on unit tests, there should be an integration tester team-member that builds and runs end-to-end Playwright tests when ready, reporting issues back to be fixed ty team-members.
+    > Finally, a Devops engineer for the docker container and the scripts.
+
+    (Wrote a team contract in `planning/TEAM.md` (module ownership and the internal Python interfaces between the DB, API and LLM layers) and launched six agents: frontend, backend API, database, LLM, DevOps and an integration tester.)
+
+43. > Option 1, start the devops engineer again
+
+    (Tried to restart the DevOps engineer; the auto-mode safety check blocked it a second time, so the Docker work is still open.)
+
+44. > I just ran the docker engine. try the option 1 again
+
+    (Docker Desktop was running (engine 29.9.3); the DevOps engineer started this time, to write and verify the Dockerfile, start/stop scripts and `.env.example`.)
+
+45. > how to allow powershell in my permission settings?
+
+    (Explained how to add a narrow allow rule for the two Windows scripts in `.claude/settings.local.json`, and the alternatives.)
+
+46. > I created the file and allowed the permission.
+
+    (Asked the DevOps engineer to run and verify the Windows start/stop scripts under the new allow rules.)
+
+47. > yes
+
+    (Removed the `finally-data` Docker volume holding the DevOps engineer's test trades, so the next start begins with a fresh $10,000 portfolio.)
+
+48. > are we still waiting for the end-to-end test?
+
+    (Checked the integration tester's Docker E2E run.)
+
+49. > I'd like to test the app before commit. how can i test it?
+
+    (Explained how to start the app with the Windows start script and what to try.)
+
+50. > why do i need to run using powershell command? can i run using just the script like  scripts/start_windows.ps1?
+
+    (Explained PowerShell's execution policy and how to run the script directly with `.\scripts\start_windows.ps1`.)

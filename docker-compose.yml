@@ -1,0 +1,18 @@
+# Optional convenience wrapper; equivalent to scripts/start_*:
+#   docker compose up -d --build     then open http://localhost:8000
+#   docker compose down              (keeps the finally-data volume)
+services:
+  finally:
+    build: .
+    image: finally
+    container_name: finally
+    ports:
+      - "127.0.0.1:8000:8000"
+    env_file: .env
+    volumes:
+      - finally-data:/app/db
+    restart: unless-stopped
+
+volumes:
+  finally-data:
+    name: finally-data

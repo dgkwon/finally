@@ -201,3 +201,17 @@ A record of the prompts used to build FinAlly with coding agents, in order.
 41. > Please update the PLAN.md to reflect the changes and commit it, open a pr and merge it.
 
     (Updated `planning/PLAN.md`: the directory tree shows `MARKET_DATA_SUMMARY.md` and the `archive/` folder, Section 6 points to the summary and the archived docs, and the build order marks market data and the Massive client as done. Committed it on a new branch, opened a pull request and merged it.)
+
+## Build: full platform from PLAN.md (2026-12-11)
+
+42. > Please read the CLAUDE.md and implement them accordingly
+
+    (Built the rest of the platform per `planning/PLAN.md`: database, portfolio/watchlist/chat APIs with mock and real LLM, the Next.js frontend, Docker image and start/stop scripts, and the Playwright E2E suite.)
+
+43. > Are you still working on it?
+
+    (Confirmed the build was finished and verified, and that it is waiting on a decision to commit and open a pull request.)
+
+44. > I'd like to test the project first and then review the changes
+
+    (Started the app with the Windows start script and gave a checklist for testing it by hand and a guide for reviewing the uncommitted changes.)

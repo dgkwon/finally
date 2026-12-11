@@ -205,3 +205,57 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# ── GSD baseline (auto-generated) ──
+.gsd
+.gsd-worktrees/
+.gsd-backups/
+.gsd-id
+.mcp.json
+.bg-shell/
+.claude/settings.local.json
+.DS_Store
+Thumbs.db
+nul
+nul.*
+con
+con.*
+prn
+prn.*
+aux
+aux.*
+com[1-9]
+com[1-9].*
+lpt[1-9]
+lpt[1-9].*
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+*.code-workspace
+.env.*
+!.env.example
+node_modules/
+.next/
+*.pyc
+.venv/
+vendor/
+coverage/
+.cache/
+tmp/
+
+# ── FinAlly ──
+# Runtime SQLite database (the folder itself is kept via db/.gitkeep)
+db/*.db
+db/*.db-*
+# Frontend build output copied into the backend (built in Docker / by hand)
+backend/static/
+# Playwright artifacts
+test/node_modules/
+test/test-results/
+test/playwright-report/
+.playwright-mcp/
+test/*.log
+# The Python template above ignores lib/; the frontend needs its lib/ folder
+!frontend/lib/

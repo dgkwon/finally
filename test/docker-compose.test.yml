@@ -1,0 +1,31 @@
+# E2E run: the app (fresh DB on tmpfs, mock LLM) + a Playwright container.
+#   docker compose -f test/docker-compose.test.yml up --build --abort-on-container-exit --exit-code-from playwright
+#   docker compose -f test/docker-compose.test.yml down -v
+services:
+  finally:   # not "app": .app is an HSTS-preloaded TLD, so Chromium would force HTTPS
+    build: ..
+    environment:
+      LLM_MOCK: "true"
+      MASSIVE_API_KEY: ""
+      OPENROUTER_API_KEY: ""
+    tmpfs:
+      - /app/db
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  playwright:
+    image: mcr.microsoft.com/playwright:v1.65.2-noble
+    depends_on:
+      finally:
+        condition: service_healthy
+    working_dir: /e2e
+    environment:
+      BASE_URL: http://finally:8000
+      CI: "true"
+    volumes:
+      - ./:/e2e
+      - /e2e/node_modules
+    command: ["bash", "-c", "npm ci --no-audit --no-fund && npx playwright test"]

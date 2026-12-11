@@ -242,3 +242,11 @@ A record of the prompts used to build FinAlly with coding agents, in order.
 50. > why do i need to run using powershell command? can i run using just the script like  scripts/start_windows.ps1?
 
     (Explained PowerShell's execution policy and how to run the script directly with `.\scripts\start_windows.ps1`.)
+
+51. > I got this error when running .\scripts\start_windows.ps1 -Build
+
+    (The Docker build failed: `frontend/lib/` was never committed because the root `.gitignore` Python rule `lib/` matched it, and a branch switch then deleted the files. Recovered them from the frontend agent's transcript, re-added the offline/online stream handling the tests expect, and anchored the rule to `/lib/`.)
+
+52. > commit the changes and push it
+
+    (Committed the restored `frontend/lib/` files, the `.gitignore` fix and the prompts log on `agent-teams`, and pushed.)
